@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Tabula Rasa - PURE PORT B1 (36-MATRIX)</title>
+<title>Tabula Rasa - PURE PORT B (36-MATRIX SYNCED)</title>
 <style>
 :root {
     --ratio: 1.618;
@@ -35,11 +35,25 @@ nav { display: flex; background: #000; border-bottom: 1px solid #333; }
 .label { font-size: 0.45rem; color: #4a5568; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .value { font-family: monospace; font-weight: bold; font-size: 0.6rem; color: var(--cyan); text-shadow: 0 0 5px rgba(0, 212, 255, 0.3); }
 
+/* 入力欄のはみ出し修正 */
+.input-group { width: 100%; box-sizing: border-box; }
+input, select { 
+    width: 100%; 
+    max-width: 100%; 
+    padding: 12px; 
+    margin-bottom: 8px; 
+    border: 1px solid #2d3748; 
+    border-radius: 6px; 
+    background: #000; 
+    color: #fff; 
+    box-sizing: border-box; 
+    font-size: 0.8rem;
+}
+
 .btn { width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.75rem; margin-top: 5px; }
 .btn-neutral { background: var(--accent); color: #fff; }
 .btn-danger { background: #a71d2a; color: #fff; }
 .btn-bridge { background: #0a192f; color: var(--cyan); border: 1px solid var(--cyan); }
-input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #2d3748; border-radius: 6px; background: #000; color: #fff; }
 #port-log { font-family: 'Courier New', monospace; font-size: 0.6rem; height: 120px; overflow-y: auto; background: #000; padding: 8px; color: var(--cyan); border: 1px solid var(--border); line-height: 1.4; opacity: 0.8; }
 #import-manifest.active { animation: pulse-cyan 2s infinite; color: var(--cyan); border: 1px solid var(--cyan); }
 @keyframes pulse-cyan { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
@@ -47,13 +61,13 @@ input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px soli
 </head>
 <body>
 <header>
-    <div class="brand">PURE PORT B: 36_SYNCED</div>
+    <div class="brand" id="ui-brand">PURE PORT B: 36_SYNCED</div>
     <div style="display:flex; gap:10px; align-items:center;">
-        <select id="ui-lang" style="width:auto; margin-bottom:0; font-size: 0.6rem;">
+        <select id="ui-lang" style="width:auto; margin-bottom:0; font-size: 0.6rem; padding: 5px;">
             <option value="jp">JP</option><option value="en">EN</option>
         </select>
         <a href="https://azothazza.github.io/TabulaRasaPurePortA1/" class="btn-bridge" style="text-decoration:none; padding:5px 10px; font-size:0.6rem;">JUMP A1</a>
-        <button class="btn-bridge" style="width:auto; padding:5px 10px; margin-top:0;" onclick="location.reload()">SYNC</button>
+        <button class="btn-bridge" id="ui-sync" style="width:auto; padding:5px 10px; margin-top:0;" onclick="location.reload()">SYNC</button>
     </div>
 </header>
 <nav>
@@ -62,46 +76,48 @@ input, select { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px soli
 </nav>
 <main id="viewport">
     <section id="pane-canvas" class="pane active">
-        <div class="card"><div class="card-title">究極 36 資産 (ULTIMATE 6x6)</div><div class="grid-mini" id="total-display"></div></div>
+        <div class="card"><div class="card-title" id="title-total">究極 36 資産 (ULTIMATE 6x6)</div><div class="grid-mini" id="total-display"></div></div>
         <div class="card">
-            <div class="card-title">倉庫 (WAREHOUSE)</div>
-            <select id="color-choice"></select>
-            <input type="number" id="brush-intensity" value="1000000000" step="1000000">
-            <button class="btn btn-neutral" onclick="vanningAction()">積み込み</button>
-            <button class="btn btn-bridge" onclick="transportAction()">輸出準備へ移動</button>
+            <div class="card-title" id="title-warehouse">倉庫 (WAREHOUSE)</div>
+            <div class="input-group">
+                <select id="color-choice"></select>
+                <input type="number" id="brush-intensity" value="1000000000" step="1000000">
+            </div>
+            <button class="btn btn-neutral" id="btn-vanning" onclick="vanningAction()">積み込み</button>
+            <button class="btn btn-bridge" id="btn-transport" onclick="transportAction()">輸出準備へ移動</button>
         </div>
         <div class="card">
-            <div class="card-title">輸出 (EXPORT) ➔ TO PORT A</div>
+            <div class="card-title" id="title-export">輸出 (EXPORT) ➔ TO PORT A</div>
             <div class="grid-mini" id="export-display"></div>
-            <button class="btn btn-bridge" onclick="sailingAction()">出港 (Sailing to A)</button>
+            <button class="btn btn-bridge" id="btn-sailing" onclick="sailingAction()">出港 (Sailing to A)</button>
         </div>
         <div class="card">
-            <div class="card-title">輸入 (IMPORT) ➔ FROM PORT A</div>
+            <div class="card-title" id="title-import">輸入 (IMPORT) ➔ FROM PORT A</div>
             <div id="import-manifest" style="font-family:monospace; font-size:0.7rem; padding:10px; background:#000; margin-bottom:10px;">待機なし</div>
-            <button class="btn btn-neutral" onclick="arrivalAction()">入港承認</button>
-            <button class="btn btn-bridge" onclick="devanningAction()">積み下ろし</button>
+            <button class="btn btn-neutral" id="btn-arrival" onclick="arrivalAction()">入港承認</button>
+            <button class="btn btn-bridge" id="btn-devanning" onclick="devanningAction()">積み下ろし</button>
         </div>
     </section>
     <section id="pane-status" class="pane">
         <div class="card">
-            <div class="card-title">物理状態 (z/w)</div>
+            <div class="card-title" id="title-physics">物理状態 (z/w)</div>
             <div class="grid-mini">
                 <div class="data-node" style="grid-column: span 3;"><div class="label">z-Status</div><div class="value" id="z-val">0</div></div>
                 <div class="data-node" style="grid-column: span 3;"><div class="label">w-Status</div><div class="value" id="w-val">0</div></div>
             </div>
         </div>
         <div class="card">
-            <div class="card-title">航海日誌 (PORT LOG)</div>
+            <div class="card-title" id="title-log">航海日誌 (PORT LOG)</div>
             <div id="port-log"></div>
         </div>
         <div class="card" style="border: 2px solid #a71d2a;">
-            <div class="card-title" style="color:#ff7b72;">港の掃除 (RESET)</div>
-            <button class="btn btn-danger" onclick="executeClean()">港を掃除する (EXECUTE CLEAN)</button>
+            <div class="card-title" style="color:#ff7b72;" id="title-clean">港の掃除 (RESET)</div>
+            <button class="btn btn-danger" id="btn-clean" onclick="executeClean()">港を掃除する (EXECUTE CLEAN)</button>
         </div>
     </section>
 </main>
 <script>
-// --- [1. 定義] 36資産の聖域 (A1と完全一致) ---
+// --- [1. 定義] 36資産マトリックス ---
 const COLOR_SYSTEM = [
     "PURE", "USD", "JPY", "EUR", "BTC", "ETH", 
     "MATIC", "N", "W", "J", "bps", "bit", 
@@ -110,10 +126,53 @@ const COLOR_SYSTEM = [
     "PROMPT", "GEN_DATA", ".py", "function", ".swift", ".kt", 
     "FONT_CORE", "GLYPH", "KERNING", "BIOLOGY", "ESTHETICS", "QUALIA"
 ];
-let studio = { z: 0.05, w: 0.0, ports: { warehouse: {}, export: {}, import: {} }, logs: [] };
 
-// --- [2. Port B 専用設定] ---
-const STORAGE_KEY = 'TR_PORT_B_CORE_V2'; // 36資産版キー
+// --- [2. 言語辞書] ---
+const I18N = {
+    jp: {
+        brand: "PURE PORT B: 36_受肉済",
+        tab_canvas: "港 B (36行列)",
+        tab_status: "状態 / 掃除",
+        total: "究極 36 資産 (ULTIMATE 6x6)",
+        warehouse: "倉庫 (WAREHOUSE)",
+        vanning: "積み込み",
+        transport: "輸出準備へ移動",
+        export: "輸出 (EXPORT) ➔ TO PORT A",
+        sailing: "出港 (Sailing to A)",
+        import: "輸入 (IMPORT) ➔ FROM PORT A",
+        arrival: "入港承認",
+        devanning: "積み下ろし",
+        physics: "物理状態 (z/w)",
+        log: "航海日誌 (PORT LOG)",
+        clean_title: "港の掃除 (RESET)",
+        clean_btn: "港を掃除する (EXECUTE CLEAN)",
+        wait: "待機なし",
+        detect: "[捕捉] Port Aからのシグナル"
+    },
+    en: {
+        brand: "PURE PORT B: 36_SYNCED",
+        tab_canvas: "PORT B (36 Matrix)",
+        tab_status: "Status / Clean",
+        total: "Ultimate 36 Assets (6x6)",
+        warehouse: "Warehouse",
+        vanning: "Vanning (Load)",
+        transport: "Move to Export",
+        export: "Export ➔ TO PORT A",
+        sailing: "Sailing to A",
+        import: "Import ➔ FROM PORT A",
+        arrival: "Accept Arrival",
+        devanning: "Devanning (Unload)",
+        physics: "Physical Status (z/w)",
+        log: "Port Log",
+        clean_title: "System Reset",
+        clean_btn: "Execute Clean",
+        wait: "No signal",
+        detect: "[Captured] Signal from Port A"
+    }
+};
+
+let studio = { z: 0.05, w: 0.0, ports: { warehouse: {}, export: {}, import: {} }, logs: [] };
+const STORAGE_KEY = 'TR_PORT_B_CORE_V3'; // 同期性を保つためV3
 const INBOUND_BRIDGE_KEY = 'TR_Bridge_to_PORT_B';
 const OUTBOUND_BRIDGE_KEY = 'TR_Bridge_to_PORT_A';
 
@@ -121,7 +180,7 @@ function init() {
     COLOR_SYSTEM.forEach(c => {
         studio.ports.warehouse[c] = 0; studio.ports.export[c] = 0; studio.ports.import[c] = 0;
     });
-    studio.logs = ["PORT B: 36-MATRIX SYNC COMPLETED"];
+    studio.logs = ["PORT B: SYSTEM FULLY SYNCED"];
 }
 
 function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(studio)); }
@@ -133,10 +192,32 @@ function load() {
     } else {
         init();
     }
+    updateLanguage();
     render();
 }
 
-// --- [3. 描画ロジック] ---
+function updateLanguage() {
+    const lang = document.getElementById('ui-lang').value;
+    const dict = I18N[lang];
+    document.getElementById('ui-brand').textContent = dict.brand;
+    document.getElementById('tab-canvas').textContent = dict.tab_canvas;
+    document.getElementById('tab-status').textContent = dict.tab_status;
+    document.getElementById('title-total').textContent = dict.total;
+    document.getElementById('title-warehouse').textContent = dict.warehouse;
+    document.getElementById('title-export').textContent = dict.export;
+    document.getElementById('title-import').textContent = dict.import;
+    document.getElementById('title-physics').textContent = dict.physics;
+    document.getElementById('title-log').textContent = dict.log;
+    document.getElementById('title-clean').textContent = dict.clean_title;
+    document.getElementById('btn-vanning').textContent = dict.vanning;
+    document.getElementById('btn-transport').textContent = dict.transport;
+    document.getElementById('btn-sailing').textContent = dict.sailing;
+    document.getElementById('btn-arrival').textContent = dict.arrival;
+    document.getElementById('btn-devanning').textContent = dict.devanning;
+    document.getElementById('btn-clean').textContent = dict.clean_btn;
+    render();
+}
+
 function renderGrid(id, w, e = null, i = null) {
     const target = document.getElementById(id);
     if(!target) return;
@@ -157,12 +238,13 @@ function render() {
     renderGrid('export-display', studio.ports.export);
     const inc = localStorage.getItem(INBOUND_BRIDGE_KEY);
     const manifest = document.getElementById('import-manifest');
+    const lang = document.getElementById('ui-lang').value;
     if(manifest) {
         if(inc) {
-            manifest.innerHTML = `<span style="color:#00ffff;">[捕捉] Port Aからのシグナル</span>`;
+            manifest.innerHTML = `<span style="color:#00ffff;">${I18N[lang].detect}</span>`;
             manifest.classList.add('active');
         } else {
-            manifest.innerHTML = "待機なし";
+            manifest.innerHTML = I18N[lang].wait;
             manifest.classList.remove('active');
         }
     }
@@ -171,7 +253,7 @@ function render() {
     document.getElementById('port-log').innerHTML = studio.logs.join('<br>');
 }
 
-// --- [4. アクション] ---
+// --- [アクションロジック] ---
 function vanningAction() {
     const unit = document.getElementById('color-choice').value;
     const amount = parseFloat(document.getElementById('brush-intensity').value);
@@ -224,13 +306,15 @@ function devanningAction() {
 
 function showPane(id) {
     document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
-    document.getElementById('pane-' + id)?.classList.add('active');
+    document.getElementById('pane-' + id).classList.add('active');
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.getElementById('tab-' + id)?.classList.add('active');
+    document.getElementById('tab-' + id).classList.add('active');
 }
 
 function executeClean() {
-    if(confirm("36資産マトリックスをリセットしますか？")) { 
+    const lang = document.getElementById('ui-lang').value;
+    const msg = lang === 'jp' ? "36資産マトリックスをリセットしますか？" : "Reset the 36-matrix?";
+    if(confirm(msg)) { 
         localStorage.removeItem(STORAGE_KEY);
         init(); save(); location.reload(); 
     }
@@ -239,6 +323,7 @@ function executeClean() {
 document.addEventListener('DOMContentLoaded', () => {
     const sel = document.getElementById('color-choice');
     if(sel) COLOR_SYSTEM.forEach(c => sel.add(new Option(c, c)));
+    document.getElementById('ui-lang').addEventListener('change', updateLanguage);
     load();
 });
 </script>
